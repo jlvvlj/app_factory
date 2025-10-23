@@ -1,18 +1,35 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { ComponentSidebar } from '@/components/component-sidebar';
 import { Canvas } from '@/components/canvas';
 import { CodeGenerator } from '@/components/code-generator';
 import { DroppedComponent } from '@/lib/types';
+import { ComponentDefinition, buildComponentLibrary } from '@/lib/component-library';
 import { Button } from '@/components/ui/button';
 import { Download, Code } from 'lucide-react';
 
 export default function Home() {
   const [components, setComponents] = useState<DroppedComponent[]>([]);
   const [showCode, setShowCode] = useState(false);
+  const [componentLibrary, setComponentLibrary] = useState<ComponentDefinition[]>([]);
+
+  useEffect(() => {
+    // Fetch all components from the API
+    fetch('/api/components')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.error) {
+          const library = buildComponentLibrary(data.components);
+          setComponentLibrary(library);
+        }
+      })
+      .catch((err) => {
+        console.error('Error loading components:', err);
+      });
+  }, []);
 
   const handleDrop = (componentId: string, position: { x: number; y: number }, props: Record<string, any>) => {
     const newComponent: DroppedComponent = {
@@ -36,6 +53,10 @@ export default function Home() {
     setComponents(components.filter((comp) => comp.id !== id));
   };
 
+  const handleDownload = () => {
+    CodeGenerator.downloadCode(components);
+  };
+
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="flex h-screen w-screen overflow-hidden">
@@ -55,16 +76,8 @@ export default function Home() {
               </Button>
               <Button
                 size="sm"
-                onClick={() => {
-                  const code = CodeGenerator.generateCode(components);
-                  const blob = new Blob([code], { type: 'text/plain' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = 'app.tsx';
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}
+                onClick={handleDownload}
+                disabled={components.length === 0}
               >
                 <Download className="h-4 w-4 mr-2" />
                 Download Code
@@ -85,7 +98,7 @@ export default function Home() {
                 <div className="p-4">
                   <h2 className="text-lg font-semibold mb-4">Generated Code</h2>
                   <pre className="text-xs">
-                    <code>{CodeGenerator.generateCode(components)}</code>
+                    <code>{CodeGenerator.generateCode(components, componentLibrary)}</code>
                   </pre>
                 </div>
               </div>

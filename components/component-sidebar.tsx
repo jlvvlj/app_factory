@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useDrag } from 'react-dnd';
-import { componentLibrary, ComponentDefinition } from '@/lib/component-library';
+import { ComponentDefinition, buildComponentLibrary } from '@/lib/component-library';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -23,7 +23,7 @@ function DraggableComponent({ component }: DraggableComponentProps) {
 
   return (
     <div
-      ref={drag}
+      ref={drag as any}
       className={`p-3 mb-2 rounded-md border bg-card hover:bg-accent cursor-move transition-colors ${
         isDragging ? 'opacity-50' : 'opacity-100'
       }`}
@@ -38,6 +38,29 @@ function DraggableComponent({ component }: DraggableComponentProps) {
 
 export function ComponentSidebar() {
   const [collapsed, setCollapsed] = useState(false);
+  const [componentLibrary, setComponentLibrary] = useState<ComponentDefinition[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Fetch all components from the API
+    fetch('/api/components')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.error) {
+          setError(data.error);
+          return;
+        }
+        const library = buildComponentLibrary(data.components);
+        setComponentLibrary(library);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error('Error loading components:', err);
+        setError('Failed to load components');
+        setLoading(false);
+      });
+  }, []);
 
   const categories = Array.from(
     new Set(componentLibrary.map((c) => c.category))
@@ -71,31 +94,46 @@ export function ComponentSidebar() {
       </div>
 
       <ScrollArea className="flex-1 p-4">
-        <Accordion type="multiple" defaultValue={categories} className="w-full">
-          {categories.map((category) => (
-            <AccordionItem key={category} value={category}>
-              <AccordionTrigger className="text-sm font-medium">
-                {category}
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-2">
-                  {componentLibrary
-                    .filter((c) => c.category === category)
-                    .map((component) => (
-                      <DraggableComponent
-                        key={component.id}
-                        component={component}
-                      />
-                    ))}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+        {loading && (
+          <div className="text-sm text-muted-foreground">Loading components...</div>
+        )}
+
+        {error && (
+          <div className="text-sm text-red-500">{error}</div>
+        )}
+
+        {!loading && !error && componentLibrary.length === 0 && (
+          <div className="text-sm text-muted-foreground">No components found</div>
+        )}
+
+        {!loading && !error && componentLibrary.length > 0 && (
+          <Accordion type="multiple" defaultValue={categories} className="w-full">
+            {categories.map((category) => (
+              <AccordionItem key={category} value={category}>
+                <AccordionTrigger className="text-sm font-medium">
+                  {category}
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="space-y-2">
+                    {componentLibrary
+                      .filter((c) => c.category === category)
+                      .map((component) => (
+                        <DraggableComponent
+                          key={component.id}
+                          component={component}
+                        />
+                      ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        )}
       </ScrollArea>
 
       <div className="p-4 border-t text-xs text-muted-foreground">
-        Drag components to the canvas
+        {!loading && `${componentLibrary.length} components available`}
+        {loading && 'Loading...'}
       </div>
     </div>
   );
