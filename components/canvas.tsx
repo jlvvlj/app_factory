@@ -13,7 +13,7 @@ interface CanvasProps {
 }
 
 export function Canvas({ components, onDrop, onMove, onRemove }: CanvasProps) {
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
 
   const [{ isOver }, drop] = useDrop(() => ({
     accept: 'COMPONENT',
@@ -109,12 +109,14 @@ export function Canvas({ components, onDrop, onMove, onRemove }: CanvasProps) {
     onMove(id, adjustedPosition);
   };
 
+  const setRefs = (node: HTMLDivElement | null) => {
+    canvasRef.current = node;
+    drop(node);
+  };
+
   return (
     <div
-      ref={(node) => {
-        canvasRef.current = node;
-        drop(node);
-      }}
+      ref={setRefs}
       className={`flex-1 relative bg-slate-50 overflow-auto ${
         isOver ? 'bg-blue-50' : ''
       }`}

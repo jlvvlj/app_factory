@@ -3,7 +3,6 @@
 import { useRef } from 'react';
 import { useDrag } from 'react-dnd';
 import { DroppedComponent as DroppedComponentType } from '@/lib/types';
-import { componentLibrary } from '@/lib/component-library';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -50,9 +49,6 @@ export function DroppedComponent({ component, onMove, onRemove }: DroppedCompone
   }));
 
   drag(ref);
-
-  const componentDef = componentLibrary.find((c) => c.id === component.componentId);
-  if (!componentDef) return null;
 
   const renderComponent = () => {
     const props = component.props;
